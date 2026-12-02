@@ -152,12 +152,19 @@ export function alumniSearchUrl(schoolId: string, co: CompanyTarget): string {
 }
 
 /**
- * The part of a job title a hiring post would actually repeat: "Senior Product
- * Manager, Growth" → "Senior Product Manager". Cuts at the first comma,
- * bracket, pipe or spaced dash (a bare hyphen, as in "Front-end", is kept).
+ * A job title as the phrases a hiring post would have to mention: "Director,
+ * Operations" → ["Director", "Operations"]. Splits at commas, pipes and spaced
+ * dashes (a bare hyphen, as in "Front-end", is kept) and drops anything in
+ * brackets, which is usually location or level rather than the job.
+ * Searching each part as its own phrase matches "Director of Operations" and
+ * "Operations Director" alike, where the full title as one phrase would not.
  */
-export function roleKeywords(role?: string): string {
-  return (role ?? '').split(/[,(|[]|\s[-–—]\s/)[0].trim();
+export function rolePhrases(role?: string): string[] {
+  return (role ?? '')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .split(/[,|]|\s[-–—]\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -172,8 +179,7 @@ export function roleKeywords(role?: string): string {
  */
 export function hiringPostsUrl(co: CompanyTarget, role?: string): string | null {
   if (!co.ids?.length) return null;
-  const r = roleKeywords(role);
-  const keywords = r ? `hiring "${r}"` : 'hiring';
+  const keywords = ['hiring', ...rolePhrases(role).map((p) => `"${p}"`)].join(' ');
   return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(keywords)}`
     + `&authorCompany=${encodeURIComponent(JSON.stringify(co.ids))}`
     + `&sortBy=${encodeURIComponent('"date_posted"')}`;

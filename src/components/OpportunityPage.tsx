@@ -6,7 +6,7 @@ import {
   updateOpportunity, updateReferralPathStatus,
   type Activity, type Contact, type Opportunity, type PathStatus, type Priority, type Relationship, type Stage,
 } from '../db';
-import { alumniSearchUrl, companyFindUrl, hiringPostsUrl, roleKeywords, companySlug, isExactCompany, parseCompanyLinkedin, parseProfileUrl, peopleSearchUrl, type CompanyTarget } from '../lib/linkedin';
+import { alumniSearchUrl, companyFindUrl, hiringPostsUrl, rolePhrases, companySlug, isExactCompany, parseCompanyLinkedin, parseProfileUrl, peopleSearchUrl, type CompanyTarget } from '../lib/linkedin';
 import { burstConfetti } from '../lib/confetti';
 import { daysAgo, formatDate, formatTsDate, isoDate } from '../lib/format';
 
@@ -525,11 +525,11 @@ function Composer({
   // Hiring posts: LinkedIn's post search filters by author's company only with
   // numeric IDs. The usual Company LI address (a slug) has none, so until we
   // have them the section asks for the "N employees" address once instead.
-  const role = roleKeywords(opp.role);
+  const role = rolePhrases(opp.role).join(', ');
   const roleUrl = role ? hiringPostsUrl(li, opp.role) : null;
   const anyUrl = hiringPostsUrl(li);
   const at = company || 'this company';
-  const roleTip = `Opens LinkedIn posts by people who work at ${at} now and say they're hiring for "${role}", newest first. Found the hiring manager? Tell them you saw their post and you're interested.`;
+  const roleTip = `Opens LinkedIn posts by people who work at ${at} now and mention hiring and ${role}, newest first. Found the hiring manager? Tell them you saw their post and you're interested.`;
   const anyTip = `Opens LinkedIn posts by people who work at ${at} now and say they're hiring for anything, newest first. Not your role? Ask them to introduce you to whoever is hiring for it.`;
   const [idDraft, setIdDraft] = useState('');
   const [idErr, setIdErr] = useState(false);
