@@ -5,31 +5,33 @@ import { hiringPostsUrl, roleKeywords } from '../src/lib/linkedin.ts';
 
 const params = (url) => new URL(url).searchParams;
 
+const stripe = { name: 'Stripe', ids: ['2135371'] };
+
 test('hiring posts search LinkedIn posts, not people', () => {
-  const url = hiringPostsUrl({ name: 'Stripe' });
-  assert.ok(url.startsWith('https://www.linkedin.com/search/results/content/?'));
+  assert.ok(hiringPostsUrl(stripe).startsWith('https://www.linkedin.com/search/results/content/?'));
 });
 
-test('with company IDs: filtered to authors who work there, newest first', () => {
-  const p = params(hiringPostsUrl({ name: 'Stripe', ids: ['2135371'] }));
+test('any role: authors who work at the company now, newest first', () => {
+  const p = params(hiringPostsUrl(stripe));
   assert.equal(p.get('authorCompany'), '["2135371"]');
   assert.equal(p.get('sortBy'), '"date_posted"');
-  // The filter already pins the company, so the name stays out of the keywords.
   assert.equal(p.get('keywords'), 'hiring');
 });
 
-test('with company IDs and a role: the role is a quoted phrase', () => {
-  const p = params(hiringPostsUrl({ name: 'Stripe', ids: ['2135371'] }, 'Product Manager'));
+test('this role: same author filter, with the role as a quoted phrase', () => {
+  const p = params(hiringPostsUrl(stripe, 'Product Manager, Payments'));
+  assert.equal(p.get('authorCompany'), '["2135371"]');
   assert.equal(p.get('keywords'), 'hiring "Product Manager"');
 });
 
-test('without IDs (name or slug only): falls back to the company name as a keyword', () => {
-  for (const co of [{ name: 'Skyroot Aerospace' }, { name: 'Skyroot Aerospace', slug: 'skyroot' }]) {
-    const p = params(hiringPostsUrl(co, 'Avionics Engineer'));
-    assert.equal(p.get('authorCompany'), null);
-    assert.equal(p.get('keywords'), 'hiring "Skyroot Aerospace" "Avionics Engineer"');
-    assert.equal(p.get('sortBy'), '"date_posted"');
-  }
+test('the company name never goes in the keywords (it pulls in outsiders)', () => {
+  assert.ok(!hiringPostsUrl(stripe, 'Product Manager').includes('Stripe'));
+});
+
+test('no company IDs: no link at all, rather than a keyword search', () => {
+  assert.equal(hiringPostsUrl({ name: 'Stripe' }, 'Product Manager'), null);
+  assert.equal(hiringPostsUrl({ name: 'Stripe', slug: 'stripe' }), null);
+  assert.equal(hiringPostsUrl({ name: 'Stripe', ids: [] }), null);
 });
 
 test('role keywords drop the qualifiers a hiring post would not repeat', () => {

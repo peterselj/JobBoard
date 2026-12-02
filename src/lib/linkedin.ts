@@ -162,23 +162,21 @@ export function roleKeywords(role?: string): string {
 
 /**
  * "I'm hiring" posts — a third way in, after your network and fellow alumni.
- * This is LinkedIn's post search (not people search), newest first because a
- * hiring post goes stale fast.
+ * This is LinkedIn's post search (not people search), filtered to authors who
+ * work at the company now, newest first because a hiring post goes stale fast.
  *  - with a role → posts about this opening (the hiring manager's, ideally)
  *  - without     → anyone at the company saying they're hiring for anything
- * Numeric company IDs filter to authors who work there now. A slug can't do
- * that for posts, so slug- and name-only companies fall back to the company
- * name as a quoted keyword.
+ * The author filter needs numeric company IDs; a slug can't do it. Without IDs
+ * this returns null on purpose: a keyword search on the company name mostly
+ * finds outsiders announcing that the company is hiring, which is no inroad.
  */
-export function hiringPostsUrl(co: CompanyTarget, role?: string): string {
-  const quote = (s: string) => `"${s.trim()}"`;
-  const words = ['hiring'];
-  if (!co.ids?.length && co.name.trim()) words.push(quote(co.name));
+export function hiringPostsUrl(co: CompanyTarget, role?: string): string | null {
+  if (!co.ids?.length) return null;
   const r = roleKeywords(role);
-  if (r) words.push(quote(r));
-  let url = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(words.join(' '))}`;
-  if (co.ids?.length) url += `&authorCompany=${encodeURIComponent(JSON.stringify(co.ids))}`;
-  return `${url}&sortBy=${encodeURIComponent('"date_posted"')}`;
+  const keywords = r ? `hiring "${r}"` : 'hiring';
+  return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(keywords)}`
+    + `&authorCompany=${encodeURIComponent(JSON.stringify(co.ids))}`
+    + `&sortBy=${encodeURIComponent('"date_posted"')}`;
 }
 
 /** LinkedIn's company search for a name — one click to find the company page. */

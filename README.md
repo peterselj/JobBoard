@@ -60,8 +60,10 @@ Paste a profile URL back into an inroad field and the contact is created from it
 
 **Hiring posts** use LinkedIn's post search instead: *This role* finds posts about the opening
 (ideally the hiring manager's own), *Any role* finds anyone at the company saying they're hiring,
-so you can ask for an introduction to whoever owns your role. Newest first. Filtering to people
-who work there now needs the company's numeric ID; otherwise it is a keyword search.
+so you can ask for an introduction to whoever owns your role. Both show only posts by people who
+work there now, newest first. That filter needs the company's numeric LinkedIn ID, which the
+company page address doesn't carry, so the first time the section asks you to paste the address
+behind the company page's *employees* link.
 
 **Current employees only:** paste the company's LinkedIn page address into an opportunity's
 **Company LI** field (the *find ↗* link next to it opens LinkedIn's company search for you). From

@@ -522,14 +522,24 @@ function Composer({
     ? 'Opens the company\'s People page on LinkedIn, showing only people who work here now. Scroll down past the bar charts to see them.'
     : 'Opens a LinkedIn keyword search, which also matches past employees. Add Company LI (top right) to see current employees only.';
 
-  // Hiring posts: LinkedIn's post search can only filter by author's company
-  // with numeric IDs, so a slug alone still falls back to keywords here.
+  // Hiring posts: LinkedIn's post search filters by author's company only with
+  // numeric IDs. The usual Company LI address (a slug) has none, so until we
+  // have them the section asks for the "N employees" address once instead.
   const role = roleKeywords(opp.role);
-  const postScope = li.ids?.length
-    ? `from people who work at ${company || 'this company'} now`
-    : `mentioning ${company || 'this company'} (a keyword search, so expect some noise)`;
-  const roleTip = `Opens LinkedIn posts ${postScope} that say they're hiring for "${role}", newest first. Found the hiring manager? Tell them you saw their post and you're interested.`;
-  const anyTip = `Opens LinkedIn posts ${postScope} that say they're hiring for anything, newest first. Not your role? Ask them to introduce you to whoever is hiring for it.`;
+  const roleUrl = role ? hiringPostsUrl(li, opp.role) : null;
+  const anyUrl = hiringPostsUrl(li);
+  const at = company || 'this company';
+  const roleTip = `Opens LinkedIn posts by people who work at ${at} now and say they're hiring for "${role}", newest first. Found the hiring manager? Tell them you saw their post and you're interested.`;
+  const anyTip = `Opens LinkedIn posts by people who work at ${at} now and say they're hiring for anything, newest first. Not your role? Ask them to introduce you to whoever is hiring for it.`;
+  const [idDraft, setIdDraft] = useState('');
+  const [idErr, setIdErr] = useState(false);
+  const saveCompanyIds = () => {
+    const ids = parseCompanyLinkedin(idDraft)?.companyIds;
+    if (!ids?.length) { setIdErr(!!idDraft.trim()); return; }
+    // Keep the company page address if there is one; the IDs are what's new.
+    updateOpportunity(opp.id!, { companyLinkedinUrl: opp.companyLinkedinUrl ?? idDraft.trim(), companyLinkedinIds: ids });
+    setIdDraft(''); setIdErr(false);
+  };
 
   const inputCss: CSSProperties = { width: '100%', fontFamily: SANS, fontSize: 11, padding: '8px 10px', border: `1px solid ${C.lineStrong}`, borderRadius: 6, outline: 'none', background: '#fff' };
   const findLink: CSSProperties = { fontSize: 10.5, color: C.forest, fontWeight: 600, cursor: 'pointer', textDecoration: 'none' };
@@ -572,13 +582,22 @@ function Composer({
         <div data-tour="hiring-posts">
           <div className="mb-2 flex items-center gap-2">
             <span style={sectionTitle}>Hiring posts</span>
-            {company.trim() && (
+            {anyUrl && (
               <div className="ml-auto flex gap-2">
-                {role && <a style={findLink} href={hiringPostsUrl(li, opp.role)} title={roleTip} target="_blank" rel="noreferrer">This role ↗</a>}
-                <a style={findLink} href={hiringPostsUrl(li)} title={anyTip} target="_blank" rel="noreferrer">Any role ↗</a>
+                {roleUrl && <a style={findLink} href={roleUrl} title={roleTip} target="_blank" rel="noreferrer">This role ↗</a>}
+                <a style={findLink} href={anyUrl} title={anyTip} target="_blank" rel="noreferrer">Any role ↗</a>
               </div>
             )}
           </div>
+          {!anyUrl && company.trim() && (
+            <div data-tour="hiring-setup" style={{ fontSize: 10, lineHeight: 1.45, color: C.muted, background: '#fff', border: `1px dashed ${C.lineStrong}`, borderRadius: 6, padding: '7px 9px', marginBottom: 8 }}>
+              One-time setup to search posts by people at {company}: open{' '}
+              <a href={opp.companyLinkedinUrl && li.slug ? opp.companyLinkedinUrl : companyFindUrl(company)} target="_blank" rel="noreferrer" style={{ color: C.forest, fontWeight: 600, textDecoration: 'none' }}>their LinkedIn page ↗</a>,
+              click the <b>employees</b> link near the top, then copy that page's address and paste it here.
+              <input value={idDraft} onChange={(e) => { setIdDraft(e.target.value); setIdErr(false); }} onBlur={saveCompanyIds} onKeyDown={(e) => e.key === 'Enter' && saveCompanyIds()} placeholder="Paste the employees address ↵" style={{ ...inputCss, marginTop: 6, padding: '6px 8px', fontSize: 10.5, border: idErr ? `1.5px solid ${C.brick}` : `1px solid ${C.lineStrong}` }} />
+              {idErr && <div style={{ fontSize: 9, color: C.brick, marginTop: 4, fontWeight: 600 }}>That address has no company ID. It should contain "currentCompany=".</div>}
+            </div>
+          )}
           <input value={hiring} onChange={(e) => setHiring(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitH()} placeholder="Who posted it? Name or URL ↵" style={inputCss} />
         </div>
       </div>
