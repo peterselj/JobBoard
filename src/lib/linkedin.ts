@@ -151,6 +151,36 @@ export function alumniSearchUrl(schoolId: string, co: CompanyTarget): string {
   return `https://www.linkedin.com/search/results/people/?${companyPart}&schoolFilter=${encodeURIComponent(JSON.stringify([schoolId]))}`;
 }
 
+/**
+ * The part of a job title a hiring post would actually repeat: "Senior Product
+ * Manager, Growth" → "Senior Product Manager". Cuts at the first comma,
+ * bracket, pipe or spaced dash (a bare hyphen, as in "Front-end", is kept).
+ */
+export function roleKeywords(role?: string): string {
+  return (role ?? '').split(/[,(|[]|\s[-–—]\s/)[0].trim();
+}
+
+/**
+ * "I'm hiring" posts — a third way in, after your network and fellow alumni.
+ * This is LinkedIn's post search (not people search), newest first because a
+ * hiring post goes stale fast.
+ *  - with a role → posts about this opening (the hiring manager's, ideally)
+ *  - without     → anyone at the company saying they're hiring for anything
+ * Numeric company IDs filter to authors who work there now. A slug can't do
+ * that for posts, so slug- and name-only companies fall back to the company
+ * name as a quoted keyword.
+ */
+export function hiringPostsUrl(co: CompanyTarget, role?: string): string {
+  const quote = (s: string) => `"${s.trim()}"`;
+  const words = ['hiring'];
+  if (!co.ids?.length && co.name.trim()) words.push(quote(co.name));
+  const r = roleKeywords(role);
+  if (r) words.push(quote(r));
+  let url = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(words.join(' '))}`;
+  if (co.ids?.length) url += `&authorCompany=${encodeURIComponent(JSON.stringify(co.ids))}`;
+  return `${url}&sortBy=${encodeURIComponent('"date_posted"')}`;
+}
+
 /** LinkedIn's company search for a name — one click to find the company page. */
 export function companyFindUrl(company: string): string {
   return `https://www.linkedin.com/search/results/companies/?${quotedKeywords(company)}`;

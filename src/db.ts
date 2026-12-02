@@ -44,7 +44,8 @@ export interface Opportunity {
   draft?: boolean;
 }
 
-export type Relationship = '1st' | '2nd' | 'alum' | 'recruiter' | 'friend' | 'other';
+/** 'hiring-post': found through their own "I'm hiring" post on LinkedIn. */
+export type Relationship = '1st' | '2nd' | 'alum' | 'hiring-post' | 'recruiter' | 'friend' | 'other';
 
 export interface Contact {
   id?: number;
