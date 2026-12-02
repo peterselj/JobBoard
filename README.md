@@ -45,7 +45,8 @@ Dropping a resume in a portal barely counts (0.1%). The intended loop:
 ### Inroads
 
 Every opportunity has its own mini-board of inroads: **1st degree** (someone you know there),
-**2nd degree** (a target reached via a connector you know), or **alumni** from your schools. Drag
+**2nd degree** (a target reached via a connector you know), **alumni** from your schools, or the
+author of a **hiring post** (someone at the company who posted that they're hiring). Drag
 cards across *Identified → Contacted → In conversation* and into **Referred!** when someone puts
 your name forward. Cards colour by staleness (amber ≥3 days quiet, brick ≥7) so nothing rots.
 Double-click a card to edit contact details and log activity.
@@ -56,6 +57,13 @@ Every opportunity gets one-click launchers into LinkedIn's own people search: 1s
 the company, plus an **alumni search per school** you add in Settings (uses LinkedIn's numeric
 school ID in a people-search `schoolFilter`, with in-app instructions for grabbing the ID once).
 Paste a profile URL back into an inroad field and the contact is created from it.
+
+**Hiring posts** use LinkedIn's post search instead: *This role* finds posts about the opening
+(ideally the hiring manager's own), *Any role* finds anyone at the company saying they're hiring,
+so you can ask for an introduction to whoever owns your role. Both show only posts by people who
+work there now, newest first. That filter needs the company's numeric LinkedIn ID, which the
+company page address doesn't carry, so the first time the section asks you to paste the address
+behind the company page's *employees* link.
 
 **Current employees only:** paste the company's LinkedIn page address into an opportunity's
 **Company LI** field (the *find ↗* link next to it opens LinkedIn's company search for you). From

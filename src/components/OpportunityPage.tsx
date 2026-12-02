@@ -6,7 +6,7 @@ import {
   updateOpportunity, updateReferralPathStatus,
   type Activity, type Contact, type Opportunity, type PathStatus, type Priority, type Relationship, type Stage,
 } from '../db';
-import { alumniSearchUrl, companyFindUrl, companySlug, isExactCompany, parseCompanyLinkedin, parseProfileUrl, peopleSearchUrl, type CompanyTarget } from '../lib/linkedin';
+import { alumniSearchUrl, companyFindUrl, hiringPostsUrl, rolePhrases, companySlug, isExactCompany, parseCompanyLinkedin, parseProfileUrl, peopleSearchUrl, type CompanyTarget } from '../lib/linkedin';
 import { burstConfetti } from '../lib/confetti';
 import { daysAgo, formatDate, formatTsDate, isoDate } from '../lib/format';
 
@@ -174,6 +174,7 @@ function OppDetail({ opp, onClose }: { opp: Opportunity; onClose: () => void }) 
             onCreate1st={async (v) => { const id = await resolveContact(v, '1st', opp.company); await addReferralPath(oppId, id, null); }}
             onCreate2nd={async (conn, tgt) => { const cid = await resolveContact(conn, '1st'); const tid = await resolveContact(tgt, '2nd', opp.company); await addReferralPath(oppId, tid, cid); }}
             onCreateAlumni={async (v) => { const id = await resolveContact(v, 'alum', opp.company); await addReferralPath(oppId, id, null); }}
+            onCreateHiring={async (v) => { const id = await resolveContact(v, 'hiring-post', opp.company); await addReferralPath(oppId, id, null); }}
             opp={opp}
             onDelete={async () => { if (window.confirm(`Delete "${opp.company || 'this opportunity'}" and all its inroads & activity? This cannot be undone.`)) { await deleteOpportunity(oppId); onClose(); } }}
           />
@@ -479,13 +480,14 @@ function CompanyLIField({ opp }: { opp: Opportunity }) {
 // ───────── composer sidebar ─────────
 
 function Composer({
-  company, schools, onCreate1st, onCreate2nd, onCreateAlumni, opp, onDelete,
+  company, schools, onCreate1st, onCreate2nd, onCreateAlumni, onCreateHiring, opp, onDelete,
 }: {
   company: string;
   schools: { name: string; id: string }[];
   onCreate1st: (v: string) => Promise<void>;
   onCreate2nd: (conn: string, tgt: string) => Promise<void>;
   onCreateAlumni: (v: string) => Promise<void>;
+  onCreateHiring: (v: string) => Promise<void>;
   opp: Opportunity;
   onDelete: () => void;
 }) {
@@ -493,6 +495,7 @@ function Composer({
   const [conn, setConn] = useState('');
   const [tgt, setTgt] = useState('');
   const [alum, setAlum] = useState('');
+  const [hiring, setHiring] = useState('');
   const [connErr, setConnErr] = useState(false);
   const [tgtErr, setTgtErr] = useState(false);
   const [notes, setNotes] = useState(opp.notes ?? '');
@@ -509,6 +512,7 @@ function Composer({
     : tgtErr ? 'Add a target to submit this path'
     : connErr ? 'Add a connector to submit this path' : '';
   const submitA = async () => { if (alum.trim()) { await onCreateAlumni(alum); setAlum(''); } };
+  const submitH = async () => { if (hiring.trim()) { await onCreateHiring(hiring); setHiring(''); } };
 
   const li: CompanyTarget = { name: company, ids: opp.companyLinkedinIds, slug: companySlug(opp.companyLinkedinUrl) };
   const exact = isExactCompany(li);
@@ -517,6 +521,26 @@ function Composer({
     : exact
     ? 'Opens the company\'s People page on LinkedIn, showing only people who work here now. Scroll down past the bar charts to see them.'
     : 'Opens a LinkedIn keyword search, which also matches past employees. Add Company LI (top right) to see current employees only.';
+
+  // Hiring posts: LinkedIn's post search filters by author's company only with
+  // numeric IDs. The usual Company LI address (a slug) has none, so until we
+  // have them the section asks for the "N employees" address once instead.
+  const role = rolePhrases(opp.role).join(', ');
+  const roleUrl = role ? hiringPostsUrl(li, opp.role) : null;
+  const anyUrl = hiringPostsUrl(li);
+  const at = company || 'this company';
+  const roleTip = `Opens LinkedIn posts by people who work at ${at} now and mention hiring and ${role}, newest first. Found the hiring manager? Tell them you saw their post and you're interested.`;
+  const anyTip = `Opens LinkedIn posts by people who work at ${at} now and say they're hiring for anything, newest first. Not your role? Ask them to introduce you to whoever is hiring for it.`;
+  const [idDraft, setIdDraft] = useState('');
+  const [idErr, setIdErr] = useState(false);
+  const saveCompanyIds = () => {
+    const parsed = parseCompanyLinkedin(idDraft);
+    const ids = parsed?.companyIds;
+    if (!parsed || !ids?.length) { setIdErr(!!idDraft.trim()); return; }
+    // Keep the company page address if there is one; the IDs are what's new.
+    updateOpportunity(opp.id!, { companyLinkedinUrl: opp.companyLinkedinUrl ?? parsed.url, companyLinkedinIds: ids });
+    setIdDraft(''); setIdErr(false);
+  };
 
   const inputCss: CSSProperties = { width: '100%', fontFamily: SANS, fontSize: 11, padding: '8px 10px', border: `1px solid ${C.lineStrong}`, borderRadius: 6, outline: 'none', background: '#fff' };
   const findLink: CSSProperties = { fontSize: 10.5, color: C.forest, fontWeight: 600, cursor: 'pointer', textDecoration: 'none' };
@@ -556,6 +580,27 @@ function Composer({
           </div>
           <input value={alum} onChange={(e) => setAlum(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitA()} placeholder="Name, email, or URL ↵" style={inputCss} />
         </div>
+        <div data-tour="hiring-posts">
+          <div className="mb-2 flex items-center gap-2">
+            <span style={sectionTitle}>Hiring posts</span>
+            {anyUrl && (
+              <div className="ml-auto flex gap-2">
+                {roleUrl && <a style={findLink} href={roleUrl} title={roleTip} target="_blank" rel="noreferrer">This role ↗</a>}
+                <a style={findLink} href={anyUrl} title={anyTip} target="_blank" rel="noreferrer">Any role ↗</a>
+              </div>
+            )}
+          </div>
+          {!anyUrl && company.trim() && (
+            <div data-tour="hiring-setup" style={{ fontSize: 10, lineHeight: 1.45, color: C.muted, background: '#fff', border: `1px dashed ${C.lineStrong}`, borderRadius: 6, padding: '7px 9px', marginBottom: 8 }}>
+              One-time setup to search posts by people at {company}: open{' '}
+              <a href={opp.companyLinkedinUrl && li.slug ? opp.companyLinkedinUrl : companyFindUrl(company)} target="_blank" rel="noreferrer" style={{ color: C.forest, fontWeight: 600, textDecoration: 'none' }}>their LinkedIn page ↗</a>,
+              click the <b>employees</b> link near the top, then copy that page's address and paste it here.
+              <input value={idDraft} onChange={(e) => { setIdDraft(e.target.value); setIdErr(false); }} onBlur={saveCompanyIds} onKeyDown={(e) => e.key === 'Enter' && saveCompanyIds()} placeholder="Paste the employees address ↵" style={{ ...inputCss, marginTop: 6, padding: '6px 8px', fontSize: 10.5, border: idErr ? `1.5px solid ${C.brick}` : `1px solid ${C.lineStrong}` }} />
+              {idErr && <div style={{ fontSize: 9, color: C.brick, marginTop: 4, fontWeight: 600 }}>That address has no company ID. It should contain "currentCompany=".</div>}
+            </div>
+          )}
+          <input value={hiring} onChange={(e) => setHiring(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitH()} placeholder="Who posted it? Name or URL ↵" style={inputCss} />
+        </div>
       </div>
 
       {/* Opp notes (also a spot for other contacts) */}
@@ -583,7 +628,7 @@ function InroadCard({ inroad, onOpen }: { inroad: { path: { id?: number }; targe
     : tone === 'amber' ? { background: C.amberCard, border: `1px solid ${C.amber}` }
     : { background: '#fff', border: `1px solid ${C.line}` };
   const actColor = tone === 'brick' ? C.brick : tone === 'amber' ? C.amber : C.faint;
-  const chip = via ? `2nd · via ${via.firstName}` : target.relationship === 'alum' ? 'Alum' : '1st';
+  const chip = via ? `2nd · via ${via.firstName}` : target.relationship === 'alum' ? 'Alum' : target.relationship === 'hiring-post' ? 'Hiring post' : '1st';
   return (
     <div
       draggable

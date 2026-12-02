@@ -151,6 +151,40 @@ export function alumniSearchUrl(schoolId: string, co: CompanyTarget): string {
   return `https://www.linkedin.com/search/results/people/?${companyPart}&schoolFilter=${encodeURIComponent(JSON.stringify([schoolId]))}`;
 }
 
+/**
+ * A job title as the phrases a hiring post would have to mention: "Director,
+ * Operations" → ["Director", "Operations"]. Splits at commas, pipes and spaced
+ * dashes (a bare hyphen, as in "Front-end", is kept) and drops anything in
+ * brackets, which is usually location or level rather than the job.
+ * Searching each part as its own phrase matches "Director of Operations" and
+ * "Operations Director" alike, where the full title as one phrase would not.
+ */
+export function rolePhrases(role?: string): string[] {
+  return (role ?? '')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .split(/[,|]|\s[-–—]\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/**
+ * "I'm hiring" posts — a third way in, after your network and fellow alumni.
+ * This is LinkedIn's post search (not people search), filtered to authors who
+ * work at the company now, newest first because a hiring post goes stale fast.
+ *  - with a role → posts about this opening (the hiring manager's, ideally)
+ *  - without     → anyone at the company saying they're hiring for anything
+ * The author filter needs numeric company IDs; a slug can't do it. Without IDs
+ * this returns null on purpose: a keyword search on the company name mostly
+ * finds outsiders announcing that the company is hiring, which is no inroad.
+ */
+export function hiringPostsUrl(co: CompanyTarget, role?: string): string | null {
+  if (!co.ids?.length) return null;
+  const keywords = ['hiring', ...rolePhrases(role).map((p) => `"${p}"`)].join(' ');
+  return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(keywords)}`
+    + `&authorCompany=${encodeURIComponent(JSON.stringify(co.ids))}`
+    + `&sortBy=${encodeURIComponent('"date_posted"')}`;
+}
+
 /** LinkedIn's company search for a name — one click to find the company page. */
 export function companyFindUrl(company: string): string {
   return `https://www.linkedin.com/search/results/companies/?${quotedKeywords(company)}`;

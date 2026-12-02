@@ -201,7 +201,8 @@ function FaqSection() {
         </FaqItem>
         <FaqItem q="How do inroads work?">
           Open any opportunity and add an inroad for each route to a referral: a 1st-degree contact at the company,
-          a 2nd-degree target reached via a connector you know (e.g. Priya → Devon), or an alum from your school.
+          a 2nd-degree target reached via a connector you know (e.g. Priya → Devon), an alum from your school, or
+          someone at the company who posted that they're hiring.
           Each inroad is a card you drag across the mini-board — Identified → Contacted → In conversation — and into
           <span className="font-medium"> Referred!</span> when they put your name forward (or Dead end if it fizzles).
           Double-click a card to edit contact details and log activity; everything lands on that contact's timeline.
